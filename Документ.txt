@@ -1,0 +1,9 @@
+flask
+pillow
+pypdf
+reportlab
+requests
+playwright
+gunicorn
+
+Це той самий `requirements.txt` — завантажуй і перетягуй у корінь репозиторію на GitHub (**«Add file» → «Upload files»**), потім на сторінці Render натисни **«New Draw»**, щоб перезапустити збірку.
