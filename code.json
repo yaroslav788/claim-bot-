@@ -1,0 +1,22 @@
+{
+  "api_key": "",
+  "claim_url": "https://www.timberland.com/en-us/warranty-claim",
+  "product": "Timberland 6-Inch Premium Boot",
+  "sku": "10021001",
+  "price": 189.99,
+  "auto_submit": false,
+  "cities": ["New York", "Los Angeles", "Chicago", "Boston", "Seattle", "Denver"],
+  "selectors": {
+    "first_name": "",
+    "last_name": "",
+    "order_number": "",
+    "date": "",
+    "card_last4": "",
+    "street": "",
+    "address": "",
+    "city": "",
+    "email": "",
+    "file_upload": "",
+    "submit": ""
+  }
+}

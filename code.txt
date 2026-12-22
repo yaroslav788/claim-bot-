@@ -1,0 +1,7 @@
+flask
+pillow
+pypdf
+reportlab
+requests
+playwright
+gunicorn

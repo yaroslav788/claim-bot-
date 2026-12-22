@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claim Bot</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f6fa; color: #2d3436; }
+  header { background: #fff; padding: 20px 24px; border-bottom: 1px solid #e1e4e8; }
+  header h1 { font-size: 22px; color: #0984e3; }
+  header p { color: #636e72; font-size: 14px; margin-top: 4px; }
+  .container { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+  .stats { display: flex; gap: 16px; margin-bottom: 24px; }
+  .stat { flex: 1; background: #fff; border-radius: 12px; padding: 16px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .stat .num { font-size: 28px; font-weight: 700; color: #0984e3; }
+  .stat .label { font-size: 13px; color: #636e72; margin-top: 4px; }
+  .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .card h2 { font-size: 16px; margin-bottom: 8px; }
+  .card p { font-size: 14px; color: #636e72; line-height: 1.5; }
+  .step-num { display: inline-block; width: 26px; height: 26px; border-radius: 50%; background: #0984e3; color: #fff; text-align: center; line-height: 26px; font-size: 14px; margin-right: 8px; }
+  button { background: #0984e3; color: #fff; border: none; border-radius: 8px; padding: 14px 28px; font-size: 16px; font-weight: 600; cursor: pointer; width: 100%; }
+  button:disabled { background: #b2bec3; cursor: wait; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #eee; }
+  th { color: #636e72; font-weight: 600; }
+  .badge { padding: 3px 10px; border-radius: 12px; font-size: 12px; }
+  .ok { background: #e8f8ef; color: #00b894; }
+  .no { background: #fdeaea; color: #d63031; }
+  #status { margin-top: 12px; font-size: 14px; color: #636e72; text-align: center; min-height: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🥾 Claim Bot</h1>
+  <p>Автоматична подача гарантійних заявок Timberland</p>
+</header>
+<div class="container">
+  <div class="stats">
+    <div class="stat"><div class="num" id="stat-total">0</div><div class="label">Всього заявок</div></div>
+    <div class="stat"><div class="num" id="stat-filled">0</div><div class="label">Заповнено</div></div>
+    <div class="stat"><div class="num" id="stat-sent">0</div><div class="label">Надіслано</div></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step-num">1</span>Згенерувати заявку</h2>
+    <p>Програма створить випадкові дані (ім'я, номер замовлення, дата, картка, адреса) і PDF-інвойс.</p>
+  </div>
+  <div class="card">
+    <h2><span class="step-num">2</span>Фото дефекту</h2>
+    <p>ШІ додасть реалістичний розрив на фото кросівка (sneaker.jpg).</p>
+  </div>
+  <div class="card">
+    <h2><span class="step-num">3</span>Заповнити форму</h2>
+    <p>Playwright відкриє сторінку Timberland і заповнить усі поля.</p>
+  </div>
+  <div class="card">
+    <h2><span class="step-num">4</span>Надіслати</h2>
+    <p>Якщо auto_submit увімкнено — заявка піде сама, інакше кнопку натискаєш ти.</p>
+  </div>
+
+  <button id="run-btn" onclick="run()">🚀 Запустити заявку</button>
+  <div id="status"></div>
+
+  <div class="card" style="margin-top:24px">
+    <h2>📋 Історія заявок</h2>
+    <table>
+      <thead><tr><th>Час</th><th>Ім'я</th><th>Номер</th><th>Статус</th></tr></thead>
+      <tbody id="history-body"><tr><td colspan="4" style="color:#b2bec3">Поки порожньо</td></tr></tbody>
+    </table>
+  </div>
+</div>
+<script>
+async function loadHistory() {
+  const r = await fetch("/api/history");
+  const h = await r.json();
+  document.getElementById("stat-total").textContent = h.length;
+  document.getElementById("stat-filled").textContent = h.filter(x => x.filled).length;
+  document.getElementById("stat-sent").textContent = h.filter(x => x.submitted).length;
+  const body = document.getElementById("history-body");
+  if (!h.length) return;
+  body.innerHTML = h.map(x => `<tr><td>${x.time}</td><td>${x.name}</td><td>${x.order}</td><td><span class="badge ${x.submitted ? "ok" : "no"}">${x.submitted ? "Надіслано" : x.filled ? "Заповнено" : "Помилка"}</span></td></tr>`).join("");
+}
+async function run() {
+  const btn = document.getElementById("run-btn");
+  const st = document.getElementById("status");
+  btn.disabled = true;
+  st.textContent = "⏳ Генерую дані, інвойс, дефект і заповнюю форму... (до 1 хв)";
+  try {
+    const r = await fetch("/api/run", { method: "POST" });
+    const j = await r.json();
+    st.textContent = j.ok ? "✅ Заявка готова: " + j.entry.order : "❌ " + j.error;
+    loadHistory();
+  } catch (e) {
+    st.textContent = "❌ Помилка з'єднання";
+  }
+  btn.disabled = false;
+}
+loadHistory();
+</script>
+</body>
+</html>
